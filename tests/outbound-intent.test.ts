@@ -58,12 +58,33 @@ describe('provider-outbound configuration', () => {
 		expect(phWise?.href).toBe('https://wise.com/us/send-money/send-money-to-philippines');
 		expect(phWise?.rel).toBe('noopener noreferrer');
 
-		const phCalcWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-fee-calculator/', undefined, 'PHP');
+		const phCalcWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-fee-calculator/', undefined, {
+			billingCurrency: 'USD',
+			payoutCurrency: 'PHP',
+		});
 		expect(phCalcWise?.href).toBe('https://wise.com/us/send-money/send-money-to-philippines');
+		expect(phCalcWise?.ctaLabel).toBe('Check live Wise USD to PHP rate');
 
-		const eurCalcWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-fee-calculator/', undefined, 'EUR');
-		expect(eurCalcWise?.href).toBe('https://wise.com/us/business/');
-		expect(eurCalcWise?.ctaLabel).toBe('Check official Wise rates');
+		const usdEurCalcWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-fee-calculator/', undefined, {
+			billingCurrency: 'USD',
+			payoutCurrency: 'EUR',
+		});
+		expect(usdEurCalcWise?.href).toBe('https://wise.com/us/business/');
+		expect(usdEurCalcWise?.ctaLabel).toBe('Check official Wise rates');
+
+		const eurPhpCalcWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-fee-calculator/', undefined, {
+			billingCurrency: 'EUR',
+			payoutCurrency: 'PHP',
+		});
+		expect(eurPhpCalcWise?.href).toBe('https://wise.com/us/business/');
+		expect(eurPhpCalcWise?.ctaLabel).toBe('Check official Wise rates');
+
+		const eurPhpPhWise = resolveProviderOutbound('wise', '/wise-vs-payoneer-philippines/', undefined, {
+			billingCurrency: 'EUR',
+			payoutCurrency: 'PHP',
+		});
+		expect(eurPhpPhWise?.href).toBe('https://wise.com/us/business/');
+		expect(eurPhpPhWise?.ctaLabel).toBe('Check official Wise rates');
 
 		expect(resolveProviderOutbound('swift-wire', '/')).toBeNull();
 		expect(isOutboundProviderId('swift-wire')).toBe(false);

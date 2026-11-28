@@ -325,6 +325,45 @@ Kavita Sharma,5100,USD,INR,payoneer`;
 		}
 
 		await page.goto('/wise-vs-payoneer-fee-calculator/');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveAttribute(
+			'href',
+			'https://wise.com/us/send-money/send-money-to-philippines',
+		);
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveText('Check live Wise USD to PHP rate ->');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveAttribute(
+			'href',
+			'https://wise.com/us/send-money/send-money-to-philippines',
+		);
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveText('Check live Wise USD to PHP rate ->');
+
+		// Switching payoutCurrency from PHP to EUR must update both winner CTA and strip card CTA.
+		await page.getByTestId('payout-currency-select').selectOption('EUR');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveAttribute('href', 'https://wise.com/us/business/');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveText('Check official Wise rates ->');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveAttribute('href', 'https://wise.com/us/business/');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveText('Check official Wise rates ->');
+
+		// Switching back to PHP while billingCurrency is EUR (EUR -> PHP) must keep generic Wise business CTA.
+		await page.getByTestId('payout-currency-select').selectOption('PHP');
+		await page.getByTestId('billing-currency-select').selectOption('EUR');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveAttribute('href', 'https://wise.com/us/business/');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveText('Check official Wise rates ->');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveAttribute('href', 'https://wise.com/us/business/');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveText('Check official Wise rates ->');
+
+		// Restoring USD -> PHP restores the Philippines corridor Wise CTA in both places.
+		await page.getByTestId('billing-currency-select').selectOption('USD');
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveAttribute(
+			'href',
+			'https://wise.com/us/send-money/send-money-to-philippines',
+		);
+		await expect(page.getByTestId('winner-outbound-cta')).toHaveText('Check live Wise USD to PHP rate ->');
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveAttribute(
+			'href',
+			'https://wise.com/us/send-money/send-money-to-philippines',
+		);
+		await expect(page.getByTestId('outbound-cta-wise')).toHaveText('Check live Wise USD to PHP rate ->');
+
 		await page.evaluate(() => {
 			document.addEventListener('click', (event) => {
 				if (event.target instanceof Element && event.target.closest('a[data-outbound-cta]')) {

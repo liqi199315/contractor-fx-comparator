@@ -1,4 +1,4 @@
-import type { PayoutCurrency, ProviderId } from './types';
+import type { BillingCurrency, PayoutCurrency, ProviderId } from './types';
 
 export type OutboundProviderId = Exclude<ProviderId, 'swift-wire'>;
 
@@ -22,7 +22,13 @@ export interface RouteOutboundOverride {
 	affiliateUrl?: string | null;
 	ctaLabel?: string;
 	ctaSubtext?: string;
+	onlyWhenBillingCurrency?: BillingCurrency;
 	onlyWhenPayoutCurrency?: PayoutCurrency;
+}
+
+export interface ResolveOutboundCorridor {
+	billingCurrency?: BillingCurrency;
+	payoutCurrency?: PayoutCurrency;
 }
 
 export interface ResolvedProviderOutbound {
@@ -92,6 +98,7 @@ export const ROUTE_OUTBOUND_OVERRIDES: Readonly<
 			officialUrl: 'https://wise.com/us/send-money/send-money-to-philippines',
 			ctaLabel: 'Check live Wise USD to PHP rate',
 			ctaSubtext: 'Verify live peso delivery over InstaPay and PESONet on Wise',
+			onlyWhenBillingCurrency: 'USD',
 			onlyWhenPayoutCurrency: 'PHP',
 		},
 	},
@@ -100,6 +107,8 @@ export const ROUTE_OUTBOUND_OVERRIDES: Readonly<
 			officialUrl: 'https://wise.com/us/send-money/send-money-to-philippines',
 			ctaLabel: 'Check live Wise USD to PHP rate',
 			ctaSubtext: 'Verify live peso delivery over InstaPay and PESONet on Wise',
+			onlyWhenBillingCurrency: 'USD',
+			onlyWhenPayoutCurrency: 'PHP',
 		},
 	},
 };
@@ -131,7 +140,7 @@ export function resolveProviderOutbound(
 	providerId: ProviderId | string,
 	routePath = '/',
 	configOverride?: Partial<Record<OutboundProviderId, Partial<ProviderOutboundConfig>>>,
-	payoutCurrency?: PayoutCurrency,
+	corridor?: ResolveOutboundCorridor | PayoutCurrency,
 ): ResolvedProviderOutbound | null {
 	if (!isOutboundProviderId(providerId)) {
 		return null;
@@ -141,14 +150,25 @@ export function resolveProviderOutbound(
 	const custom = configOverride?.[providerId];
 	const cfg: ProviderOutboundConfig = custom ? { ...base, ...custom } : base;
 
+	const billingCurrency =
+		typeof corridor === 'object' && corridor !== null ? corridor.billingCurrency : undefined;
+	const payoutCurrency =
+		typeof corridor === 'string'
+			? corridor
+			: typeof corridor === 'object' && corridor !== null
+				? corridor.payoutCurrency
+				: undefined;
+
 	const rawRouteOverride = ROUTE_OUTBOUND_OVERRIDES[routePath]?.[providerId];
-	const routeOverride =
-		rawRouteOverride &&
-		(!rawRouteOverride.onlyWhenPayoutCurrency ||
-			payoutCurrency === undefined ||
-			payoutCurrency === rawRouteOverride.onlyWhenPayoutCurrency)
-			? rawRouteOverride
-			: undefined;
+	const matchesBilling =
+		!rawRouteOverride?.onlyWhenBillingCurrency ||
+		billingCurrency === undefined ||
+		billingCurrency === rawRouteOverride.onlyWhenBillingCurrency;
+	const matchesPayout =
+		!rawRouteOverride?.onlyWhenPayoutCurrency ||
+		payoutCurrency === undefined ||
+		payoutCurrency === rawRouteOverride.onlyWhenPayoutCurrency;
+	const routeOverride = rawRouteOverride && matchesBilling && matchesPayout ? rawRouteOverride : undefined;
 
 	const ctaLabel = routeOverride?.ctaLabel ?? cfg.ctaLabel;
 	const ctaSubtext = routeOverride?.ctaSubtext ?? cfg.ctaSubtext;

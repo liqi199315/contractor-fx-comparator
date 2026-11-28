@@ -93,15 +93,19 @@ const providerLabels: Record<string, string> = {
 	'swift-wire': 'Traditional Bank SWIFT',
 };
 
+const initialCorridor = {
+	billingCurrency: preset.defaultInput.billingCurrency,
+	payoutCurrency: preset.defaultInput.payoutCurrency,
+};
 const initialWinnerOutbound = resolveProviderOutbound(
 	initialSummary.bestProviderId,
 	preset.path,
 	undefined,
-	preset.defaultInput.payoutCurrency,
+	initialCorridor,
 );
 const featuredOutbounds = getFeaturedOutboundProviders(preset.path)
 	.map((providerId) =>
-		resolveProviderOutbound(providerId, preset.path, undefined, preset.defaultInput.payoutCurrency),
+		resolveProviderOutbound(providerId, preset.path, undefined, initialCorridor),
 	)
 	.filter((item): item is ResolvedProviderOutbound => item !== null);
 const hasAnyAffiliate =
@@ -842,7 +846,10 @@ const hasAnyAffiliate =
 					]}
 				>
 					{featuredOutbounds.map((item) => (
-						<div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 min-w-0">
+						<div
+							data-outbound-card={item.providerId}
+							class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 min-w-0"
+						>
 							<div class="space-y-1.5 min-w-0">
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<span class="text-sm font-bold text-slate-900">{item.displayName}</span>
@@ -857,7 +864,7 @@ const hasAnyAffiliate =
 										{item.isAffiliate ? 'Partner Link' : 'Official Page'}
 									</span>
 								</div>
-								<p class="text-xs leading-relaxed text-slate-600">{item.ctaSubtext}</p>
+								<p data-outbound-card-subtext class="text-xs leading-relaxed text-slate-600">{item.ctaSubtext}</p>
 							</div>
 							<div class="space-y-2">
 								<a
@@ -872,11 +879,13 @@ const hasAnyAffiliate =
 								>
 									{item.ctaLabel} -&gt;
 								</a>
-								{item.ftcDisclosure && (
-									<p class="text-[11px] leading-relaxed text-slate-600">
-										{item.ftcDisclosure}
-									</p>
-								)}
+								<p
+									data-outbound-card-disclosure
+									hidden={!item.ftcDisclosure}
+									class="text-[11px] leading-relaxed text-slate-600"
+								>
+									{item.ftcDisclosure ?? ''}
+								</p>
 							</div>
 						</div>
 					))}
@@ -980,6 +989,7 @@ const hasAnyAffiliate =
 		const breakEvenNote = root.querySelector<HTMLElement>('[data-breakeven-note]');
 		const winnerOutboundCta = root.querySelector<HTMLAnchorElement>('[data-testid="winner-outbound-cta"]');
 		const winnerFtcDisclosure = root.querySelector<HTMLElement>('[data-testid="winner-ftc-disclosure"]');
+		const outboundCards = Array.from(root.querySelectorAll<HTMLElement>('[data-outbound-card]'));
 		const routePath = root.dataset.routePath || window.location.pathname || '/';
 		const feeBarsList = root.querySelector<HTMLElement>('[data-fee-bars-list]');
 		const comparisonTbody = root.querySelector<HTMLTableSectionElement>('[data-comparison-tbody]');
@@ -1129,12 +1139,16 @@ const hasAnyAffiliate =
 			if (breakEvenNote) {
 				breakEvenNote.textContent = summary.deelBreakEvenNote;
 			}
+			const currentCorridor = {
+				billingCurrency: input.billingCurrency,
+				payoutCurrency: input.payoutCurrency,
+			};
 			if (winnerOutboundCta) {
 				const resolvedWinner = resolveProviderOutbound(
 					summary.bestProviderId,
 					routePath,
 					undefined,
-					input.payoutCurrency,
+					currentCorridor,
 				);
 				if (resolvedWinner) {
 					winnerOutboundCta.hidden = false;
@@ -1154,6 +1168,32 @@ const hasAnyAffiliate =
 						winnerFtcDisclosure.hidden = true;
 						winnerFtcDisclosure.textContent = '';
 					}
+				}
+			}
+			for (const card of outboundCards) {
+				const cardProvider = card.dataset.outboundCard ?? '';
+				const resolvedCard = resolveProviderOutbound(
+					cardProvider,
+					routePath,
+					undefined,
+					currentCorridor,
+				);
+				if (!resolvedCard) continue;
+				const cardAnchor = card.querySelector<HTMLAnchorElement>('a[data-outbound-cta]');
+				const cardSubtext = card.querySelector<HTMLElement>('[data-outbound-card-subtext]');
+				const cardDisclosure = card.querySelector<HTMLElement>('[data-outbound-card-disclosure]');
+				if (cardAnchor) {
+					cardAnchor.href = resolvedCard.href;
+					cardAnchor.rel = resolvedCard.rel;
+					cardAnchor.dataset.outboundLinkType = resolvedCard.linkType;
+					cardAnchor.textContent = `${resolvedCard.ctaLabel} ->`;
+				}
+				if (cardSubtext) {
+					cardSubtext.textContent = resolvedCard.ctaSubtext;
+				}
+				if (cardDisclosure) {
+					cardDisclosure.hidden = !resolvedCard.ftcDisclosure;
+					cardDisclosure.textContent = resolvedCard.ftcDisclosure ?? '';
 				}
 			}
 
