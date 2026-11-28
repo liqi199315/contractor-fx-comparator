@@ -1,21 +1,19 @@
 # NOW.md
 
-## 当前阶段（2026-11-15）
+## 当前阶段（2026-11-28）
 
 - **项目路径**：`/Users/dake/Projects/aiapp/30_products/contractor-fx-comparator/`（已迁入 `30_products/` 正式产品仓）
-- **线上站点**：`https://contractorfx.com`。2026-11-12 部署记录里的 Worker 版本是 `e4a15f92-55da-4268-9cd7-c01ab4abe08a`。2026-11-15 上线时线上 `/release.json` 的 commit 与部署时 `git rev-parse HEAD` 一致，`npm run release:check` 输出 `match`；14 条路由全部 HTTP 200，页面含 `G-BMWC0P9PW2`。Worker Version ID 以 `npx wrangler deployments list` 为准。Zone `102de3b1af4b76feef4793ac430604f9`（`contractorfx.com`）状态 `active`。Email Routing 为 `enabled: true`、`status: ready`：`hello@contractorfx.com` 与 `privacy@contractorfx.com` 转发到 `liqi199315@gmail.com`，MX、SPF、DKIM 已锁定，并有 `_dmarc` TXT。
-- **代码提交（2026-11-15 上线）**：`main` 已 rebase 到远端 `aa20438`（GA4 `payout_calc_result` 事件）之上，本地提交为 `30cf4e6` 发布清单与 404 品牌、`10ca4e6` 最终文档，均已 push 到 `origin/main`。rebase 后 `npm run verify:all` 退出码 `0`（Vitest 39/39、Playwright 7/7）。
-- **GA4 注入事故与修复（2026-11-15）**：本轮第一次部署漏了 `PUBLIC_GA4_MEASUREMENT_ID`，线上页面落成 `G-PENDING000` 占位符，而 `release:check` 仍报匹配（清单读的是注册表，不是构建产物）。已用 `PUBLIC_SITE_URL=https://contractorfx.com PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2` 重建并重新部署；共享清单脚本新增“每个构建 HTML 必须含注册表 measurement ID”的强制校验，测试 10/10。今后构建必须显式带环境变量。
+- **线上与本地差异（2026-11-28 实测）**：线上 `https://contractorfx.com/release.json` 当前为 `974e5468db6c`（`builtAt: 2026-11-17T09:41:58.706Z`，20 条路由，`measurementId: G-BMWC0P9PW2`）；`origin/main` 已合并 PR #6（`30dbd05`，`payout_calc_result` 参数收口），本轮在 `30dbd05` 之上新增诚实官方出站 CTA、会话去重 `outbound_intent` 埋点与 `/privacy/` 文档漂移修复（待 dake 审查后推送 GitHub、部署 Cloudflare 并补推 20 条路由 IndexNow）。Zone `102de3b1af4b76feef4793ac430604f9`（`contractorfx.com`）状态 `active`。Email Routing 为 `enabled: true`、`status: ready`：`hello@contractorfx.com` 与 `privacy@contractorfx.com` 转发到 `liqi199315@gmail.com`，MX、SPF、DKIM 已锁定，并有 `_dmarc` TXT。
+- **出站意图与联盟预留（2026-11-28 本地核验）**：新增 `src/lib/provider-outbound.ts`（配置结构预留 `affiliate: boolean` 与 `affiliateUrl: string | null`，获批前全部 `false`/`null`、无跟踪参数、仅 `rel="noopener noreferrer"`，支持路由级覆盖与获批后 1 步切换 `rel="sponsored noopener"` + 近邻 FTC 披露 + `affiliate_click`）及 `src/lib/outbound-intent.ts`（`sessionStorage` + 内存回退会话去重，发送 `outbound_intent`，仅含 `provider`、`page_path`、`first_in_session`、`link_type`，绝不上传金额/CSV/个人数据）。在 `FxComparatorWorkbench.astro` 结果区与服务商官方入口条落地 CTA，并同步对齐 `src/pages/privacy.astro` 与真实事件口径。
+- **GA4 注入事故与修复（2026-11-15）**：2026-11-15 第一次部署漏了 `PUBLIC_GA4_MEASUREMENT_ID`，线上页面落成 `G-PENDING000` 占位符；现已由共享清单脚本强制校验每个构建 HTML 必须含 `G-BMWC0P9PW2`。今后构建与部署必须显式带 `PUBLIC_SITE_URL=https://contractorfx.com PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2`。
 - **90 天试验窗口**：`2026-11-12` 至 `2027-02-10`（详见 `PLAN_90DAY.md`）
 - **主关键词**：`wise vs payoneer calculator`
 - **当前流量与转化基线**：统计通道已接通。`ga4-report.mjs`、`gsc-report.mjs`、`bing-report.mjs` 与 `analytics-registry.test.mjs` 均退出码 `0`。点击与事件的具体数字不写进本文，以当次报告为准。
-- **GA4**：属性 ID `564010676`，数据流 ID `16325680671`，Measurement ID `G-BMWC0P9PW2`；`payout_calc_export` 已设为关键事件，保留期 14 个月，站内搜索和表单增强衡量已关闭。
-- **GSC**：`sc-domain:contractorfx.com` DNS 验证成功，服务账号和 `liqi199315@gmail.com` 均为所有者；`https://contractorfx.com/sitemap-index.xml` 已提交，Google 返回待处理。
+- **GA4**：属性 ID `564010676`，数据流 ID `16325680671`，Measurement ID `G-BMWC0P9PW2`；`payout_calc_export` 已设为关键事件，保留期 14 个月，站内搜索和表单增强衡量已关闭。部署本轮改动后，可在 GA4 将 `outbound_intent` 同步纳入漏斗观测。
+- **GSC**：`sc-domain:contractorfx.com` DNS 验证成功，服务账号和 `liqi199315@gmail.com` 均为所有者；`https://contractorfx.com/sitemap-index.xml` 已提交。
 - **Bing Webmaster Tools**：`IsVerified: true`（Cloudflare 未代理的 `verify.bing.com` CNAME）。站点地图 `https://contractorfx.com/sitemap-index.xml` 已通过 `SubmitFeed` 提交。
 - **共享统计登记**：`../../40_shared/analytics-sites.yaml` 键名 `contractorfx`，`ga4_property_id: "564010676"`，Measurement ID `G-BMWC0P9PW2`，`sc-domain:contractorfx.com`，站点 `https://contractorfx.com/`。
-- **线上路由（2026-11-15）**：线上 `sitemap-index.xml` 与本地一致，都是 14 个 URL。五个长尾页（`/fx-markup-calculator/`、`/payoneer-fees-calculator-india/`、`/wise-vs-payoneer-philippines/`、`/fiverr-payoneer-withdrawal-fee/`、`/upwork-withdrawal-fee-payoneer/`）均为线上 HTTP `200`。这不等于证明线上 commit 是仓内任何本地 commit。
-- **发布清单**：主会话最终 `npm run verify:all` 退出码 `0`（Vitest 33/33、Playwright 7/7、14 个内容路由、12 个附属产物）。`npm run release:check` 退出码 `0`，状态 `pending_live_manifest`。线上没有 `release.json`，因此任何本地 commit 都未证明已上线；这不是路由不一致。本地 C01 commit 是 `bb06221`（`bb062211ab5632a79bff2d68b0d313517d3d597a`，`chore: align release manifest and 404 branding`），不是 `00e73b4`。404 品牌修复已包含在 `bb06221`，不在工作区。记录该事实的文档提交不证明上线。上文 Worker 版本 `e4a15f92-55da-4268-9cd7-c01ab4abe08a` 是 2026-11-12 的部署记录，本次没有重新核对。
-- **IndexNow**：2026-11-12 已提交当时 9 个 URL，HTTP `202`。后来上线的 5 个长尾 URL 还没有再次提交。
+- **IndexNow**：2026-11-15 已提交当时 14 条 URL；2026-11-17 扩展至 20 条路由后尚未补推全量 20 URL，待本轮部署上线后统一补推。
 - **代码仓库**：公开仓库 `https://github.com/liqi199315/contractor-fx-comparator`（`gh repo view`：`visibility=PUBLIC`、`isPrivate=false`，2026-11-15 核实）。`package.json` 的 `"private": true` 只表示 npm 不发布，不是仓库可见性。
 
 ## 已就绪资产清单
@@ -47,20 +45,23 @@
 - **光栅化社交卡片与双 IndexNow 密钥（`public/`）**：由 `scripts/render-social-cards.mjs` 调用 Playwright 渲染生成 1200x630 `public/og-image.png` 与 1280x640 `public/github-social-preview.png`，保留 `og-image.svg`；创建 `public/b7e3d1c84a924f508c6e23b9a1d05e42.txt` 对齐根路径探测。
 - **生产级静态资产与构建后 SEO 门禁（`scripts/seo-preflight.mjs`）**：默认基准域名 `https://contractorfx.com`，全量校验 14 个内容路由与 12 个辅助产物（`404.html`、`sitemap-index.xml`、`robots.txt`、`llms.txt`、`_headers`、`og-image.svg`、`og-image.png`、`github-social-preview.png`、`site.webmanifest`、`indexnow-key.txt`、`b7e3d1c84a924f508c6e23b9a1d05e42.txt`、`release.json`）、PNG 8 字节魔数与 >5KB 大小校验、双 key 一致性、`_headers` 预览域名 `X-Robots-Tag: noindex` 拦截、唯一 `<title>` 与 `<meta name="description">`、精确 canonical、`og:image` 指向 PNG、JSON-LD 结构化数据、全站内部链接可达性，以及零占位符与零长短破折号。`release.json` 存在时，`project`、`siteUrl`、`routeCount`、`routes` 必须与 `sitemap-0.xml` 一致。
 - **发布清单脚本**：`npm run build` 在 `astro build` 之后跑 `npm run release:manifest`（`40_shared/scripts/indie-release-manifest.mjs --project contractorfx --dist dist --write`），写出 `dist/release.json`。`npm run release:check` 用 `--check-live --allow-pending-deploy` 对照 `https://contractorfx.com/release.json`。
-- **自动化测试闭环（Vitest + Playwright）**：33 项 Vitest 单元测试全绿（覆盖费率公式、CSV 解析、CLI 命令分支、长尾路由来源与 marketplace preset）；7 条 Playwright E2E 路径全绿（覆盖计算器联动、Markdown 导出、零网络请求 CSV 审计、非法 CSV 恢复、GA4 `dataLayer` 去标识化事件、`375x812` 移动端信任页导航，以及 5 个长尾页的费率来源、预设切换与本地导出）。
+- **自动化测试闭环（Vitest + Playwright）**：50 项 Vitest 单元测试全绿（覆盖费率公式、CSV 解析、CLI 命令分支、长尾路由来源与 marketplace preset、`payout_calc_result`、以及 `provider-outbound` 配置与 `outbound_intent` 会话去重）；8 条 Playwright E2E 路径全绿（含 6 条高意图路由诚实官方 CTA、同页及跨页 `sessionStorage` 去重 `outbound_intent`、`/privacy/` 口径核对、`375x812` 全量零溢出与本地零外部请求）。
 - **冷启动分发与合规申请手册（`LAUNCH_KIT.md`、`LAUNCH_CHECKLIST.md`、`PLAN_90DAY.md`）**：提供 X 25 秒视频脚本与无外链发帖模板、3 组高意图痛点布尔检索词与高价值回复话术、HN Show HN 事实备忘、Reddit 深度干货拆解、目录站提交文案、Wise/Deel 申请陈词，并关联 `_ops/research/indie-site-workflow-20261112/tools/cf-zone-bootstrap.mjs` 自动化建站脚本。
 - **敏感文件拦截守卫（`.gitignore`）**：显式拦截 `.env`、`.env.*`（保留 `!.env.example`）、`.dev.vars`、`.dev.vars.*` 与 `*.pem`。
 
 ## 等待站长完成的清单（`[人工]`）
 
-1. **社区冷启动**：按 `LAUNCH_KIT.md` 用站长账号发布 Show HN、Reddit、X、Product Hunt。不要代发。
-2. **P2-1（预估 30 分钟）**：凭已上线的 `/about/`、`/privacy/`、`/terms/` 与 `hello@contractorfx.com`，使用 `LAUNCH_KIT.md` 第 5 节陈词提交 Wise Partnerize 与 Deel Affiliate 官方伙伴申请（详见 `LAUNCH_CHECKLIST.md` 第 6 节）。
+1. **审核并上线本轮改动**：确认本地 commit 与独立核验证据后，执行 `git push origin main` -> `PUBLIC_SITE_URL=https://contractorfx.com PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2 npm run cf:deploy` -> `npm run release:check` 确认 `match` -> 补推全部 20 条路由到 IndexNow。
+2. **P2-1（预估 30 分钟）**：凭已上线的 `/about/`、`/privacy/`、`/terms/` 与 `hello@contractorfx.com`，提交 Wise Partnerize（`https://signup.partnerize.com/signup/en/wise`）与 Deel PartnerStack（`https://www.deel.com/affiliates/`）官方伙伴申请（详见 `LAUNCH_CHECKLIST.md` 第 6 节与 `LAUNCH_KIT.md` 第 5.3/5.4 节）；获批后将真实追踪链接交回执行侧，1 步切换 `src/lib/provider-outbound.ts`。
+3. **社区冷启动**：按 `LAUNCH_KIT.md` 用站长账号发布 Show HN、Reddit、X、Product Hunt。不要代发。
 
 ## 下一步第一动作
 
-- 站长按 `LAUNCH_KIT.md` 发布 Show HN、Reddit、X、Product Hunt，并提交 Wise Partnerize 与 Deel Affiliate 申请。GSC 站点地图处理结果仍为待处理，不阻塞这两项。2026-11-15 已把全部 14 条 URL 重新提交到 IndexNow（HTTP `200`），线上 `/release.json` 与部署 commit `10ca4e6dd2c9` 匹配。
+- 完成本地 commit 与全新会话独立核验后，由 dake 决定推库、部署 Cloudflare 并补推 20 条路由 IndexNow；随后提交 Wise Partnerize 与 Deel PartnerStack 申请。
 
 ## 行动记录
+
+- `2026-11-28` `[AI]`：在 `origin/main`（`30dbd05`）之上落地诚实官方出站 CTA 与会话去重 `outbound_intent` GA4 埋点（`src/lib/provider-outbound.ts`、`src/lib/outbound-intent.ts`、`src/components/FxComparatorWorkbench.astro`），预留 `affiliate: boolean + affiliateUrl`（支持路由级覆盖）一键切换结构；修复 `src/pages/privacy.astro` 出站埋点与非联盟链接描述漂移；新增 `tests/outbound-intent.test.ts` 与 Playwright 出站 CTA + 跨页去重 + 6 路由 375px 回归用例；保持全部既有 `<title>`、`data-testid` 契约、`totalFeeDragUsd` 客观排序与本地零外部请求红线。完成 `PUBLIC_SITE_URL=https://contractorfx.com PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2 npm run verify:all`（Vitest 50/50、Astro 20 内容路由 + 12 附属产物、`seo:check` ok、Playwright 8/8）与 `ui_delivery_gate.py` 资产及 7 路由多视口/双 DPR DOM 证据采集（落 `/Volumes/WorkSSD/Scratch/indie-3sessions-20261128/contractorfx-verify/`）。未 push、未部署、未提交外部申请。
 
 - `2026-11-24` `[AI]`：按 #5 精简 `payout_calc_result` 参数组装，回归直接验证发送入口的有效结果、每页一次和仅含两个字段。以隔离构建运行 `npm run verify:all`，42 个单测、20 条内容路由的 SEO 检查和 7 个 Chromium 用例通过。未部署。
 - `2026-11-17` `[AI]`：完成五站联动改造实施（遵循 28 天标题冻结期与零上传红线，不加 ads.txt，不接 AdSense，严守 totalFeeDragUsd 排序中立）。为前 6 个核心路由（`/` 至 `/batch-contractor-payout-csv-audit/`）补齐官方 feeSources、workedExample、auditCallout 与清算轨道信息；重构 `[preset].astro` 消除模板克隆感；同步在 `src/pages/index.astro` 挂载首页 `workedExample`、`auditCallout`、`feeSources`、`corridorContextNote` 与 `clearingRailInfo`；升级 `/about/` 与 `BaseLayout.astro` 补充跨国财资/薪酬编辑团队标准与语义化 `<time datetime="2026-11-17">` 更新时间；上线 6 个高价值无内耗子页面（W-8BEN 预提税、巴西 PIX、墨西哥 SPEI、PayPal 隐性汇率加点、加拿大 EFT、SWIFT 电汇对账排错），全站内容路由扩展至 20 条；更新 `scripts/seo-preflight.mjs`、`public/llms.txt`、`AGENTS.md`、`NOW.md`；跑通 `npm run verify:all`（Vitest 39/39、Playwright 7/7、SEO 预检 20 路由全绿，移动端 375px 无横向滚动）。未 push、未部署。

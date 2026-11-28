@@ -271,4 +271,148 @@ Kavita Sharma,5100,USD,INR,payoneer`;
 		const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
 		expect(scrollWidth).toBeLessThanOrEqual(375);
 	});
+
+	test('renders honest non-sponsored outbound CTAs and fires session-deduped outbound_intent without external requests', async ({
+		page,
+	}) => {
+		const externalRequests: string[] = [];
+		page.on('request', (req) => {
+			const url = req.url();
+			if (
+				!url.startsWith('http://127.0.0.1') &&
+				!url.startsWith('http://localhost') &&
+				!url.startsWith('blob:') &&
+				!url.startsWith('data:')
+			) {
+				externalRequests.push(url);
+			}
+		});
+
+		const priorityRoutes = [
+			'/',
+			'/wise-vs-payoneer-fee-calculator/',
+			'/deel-withdrawal-fee-calculator/',
+			'/wise-vs-payoneer-philippines/',
+			'/deel-vs-wise-contractor-payouts/',
+			'/deel-vs-remote-contractor-calculator/',
+		];
+
+		for (const route of priorityRoutes) {
+			await page.goto(route);
+			const winnerCta = page.getByTestId('winner-outbound-cta');
+			await expect(winnerCta).toBeVisible();
+			const winnerRel = (await winnerCta.getAttribute('rel')) ?? '';
+			expect(winnerRel).toBe('noopener noreferrer');
+			expect(winnerRel).not.toContain('sponsored');
+			const winnerHref = (await winnerCta.getAttribute('href')) ?? '';
+			expect(winnerHref).toMatch(/^https:\/\//);
+			expect(winnerHref).not.toMatch(/[?&](?:utm_|ref=|partner|affiliate|irclickid)/i);
+
+			const strip = page.getByTestId('official-provider-cta-strip');
+			await expect(strip).toBeVisible();
+			const stripLinks = strip.locator('a[data-outbound-cta]');
+			const count = await stripLinks.count();
+			expect(count).toBeGreaterThanOrEqual(2);
+			for (let i = 0; i < count; i += 1) {
+				const link = stripLinks.nth(i);
+				const rel = (await link.getAttribute('rel')) ?? '';
+				const href = (await link.getAttribute('href')) ?? '';
+				expect(rel).toBe('noopener noreferrer');
+				expect(rel).not.toContain('sponsored');
+				expect(href).toMatch(/^https:\/\//);
+				expect(href).not.toMatch(/[?&](?:utm_|ref=|partner|affiliate|irclickid)/i);
+			}
+		}
+
+		await page.goto('/wise-vs-payoneer-fee-calculator/');
+		await page.evaluate(() => {
+			document.addEventListener('click', (event) => {
+				if (event.target instanceof Element && event.target.closest('a[data-outbound-cta]')) {
+					event.preventDefault();
+				}
+			});
+		});
+
+		await page.getByTestId('outbound-cta-wise').click();
+		await page.getByTestId('winner-outbound-cta').click();
+		await page.getByTestId('outbound-cta-payoneer').click();
+
+		const outboundEvents = await page.evaluate(() => {
+			const raw = (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [];
+			return raw
+				.map((entry) => (Array.isArray(entry) ? entry : Array.from(entry as Iterable<unknown>)))
+				.filter((arr) => arr[0] === 'event' && arr[1] === 'outbound_intent')
+				.map((arr) => arr[2] as Record<string, unknown>);
+		});
+
+		expect(outboundEvents).toHaveLength(2);
+		expect(outboundEvents[0]).toMatchObject({
+			provider: 'wise',
+			page_path: '/wise-vs-payoneer-fee-calculator/',
+			first_in_session: true,
+			link_type: 'intent',
+		});
+		expect(outboundEvents[1]).toMatchObject({
+			provider: 'payoneer',
+			page_path: '/wise-vs-payoneer-fee-calculator/',
+			first_in_session: false,
+			link_type: 'intent',
+		});
+		expect(JSON.stringify(outboundEvents)).not.toContain('2000');
+
+		// Cross-page session deduplication via sessionStorage: Wise stays deduped, Deel fires with first_in_session: false.
+		await page.goto('/wise-vs-payoneer-philippines/');
+		await page.evaluate(() => {
+			document.addEventListener('click', (event) => {
+				if (event.target instanceof Element && event.target.closest('a[data-outbound-cta]')) {
+					event.preventDefault();
+				}
+			});
+		});
+		await page.getByTestId('outbound-cta-wise').click();
+		const phOutboundEvents = await page.evaluate(() => {
+			const raw = (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [];
+			return raw
+				.map((entry) => (Array.isArray(entry) ? entry : Array.from(entry as Iterable<unknown>)))
+				.filter((arr) => arr[0] === 'event' && arr[1] === 'outbound_intent');
+		});
+		expect(phOutboundEvents).toHaveLength(0);
+
+		await page.goto('/deel-vs-wise-contractor-payouts/');
+		await page.evaluate(() => {
+			document.addEventListener('click', (event) => {
+				if (event.target instanceof Element && event.target.closest('a[data-outbound-cta]')) {
+					event.preventDefault();
+				}
+			});
+		});
+		await page.getByTestId('outbound-cta-deel').click();
+		const deelOutboundEvents = await page.evaluate(() => {
+			const raw = (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [];
+			return raw
+				.map((entry) => (Array.isArray(entry) ? entry : Array.from(entry as Iterable<unknown>)))
+				.filter((arr) => arr[0] === 'event' && arr[1] === 'outbound_intent')
+				.map((arr) => arr[2] as Record<string, unknown>);
+		});
+		expect(deelOutboundEvents).toHaveLength(1);
+		expect(deelOutboundEvents[0]).toMatchObject({
+			provider: 'deel',
+			page_path: '/deel-vs-wise-contractor-payouts/',
+			first_in_session: false,
+			link_type: 'intent',
+		});
+
+		await page.goto('/privacy/');
+		await expect(page.locator('body')).toContainText('outbound_intent');
+		await expect(page.locator('body')).toContainText('rel="noopener noreferrer"');
+
+		await page.setViewportSize({ width: 375, height: 812 });
+		for (const mobileRoute of priorityRoutes) {
+			await page.goto(mobileRoute);
+			const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+			expect(scrollWidth, mobileRoute).toBeLessThanOrEqual(375);
+		}
+
+		expect(externalRequests).toHaveLength(0);
+	});
 });

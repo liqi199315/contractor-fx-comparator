@@ -1,5 +1,10 @@
 ---
 import { auditContractorCsv, comparePayoutProviders } from '../lib/fx-engine';
+import {
+	getFeaturedOutboundProviders,
+	resolveProviderOutbound,
+	type ResolvedProviderOutbound,
+} from '../lib/provider-outbound';
 import { CORRIDOR_QUICK_PRESETS, MARKETPLACE_WITHDRAWAL_PRESETS } from '../lib/route-presets';
 import { SAMPLE_TEAM_CSV } from '../lib/sample-csv';
 import type {
@@ -87,9 +92,29 @@ const providerLabels: Record<string, string> = {
 	remote: 'Remote',
 	'swift-wire': 'Traditional Bank SWIFT',
 };
+
+const initialWinnerOutbound = resolveProviderOutbound(
+	initialSummary.bestProviderId,
+	preset.path,
+	undefined,
+	preset.defaultInput.payoutCurrency,
+);
+const featuredOutbounds = getFeaturedOutboundProviders(preset.path)
+	.map((providerId) =>
+		resolveProviderOutbound(providerId, preset.path, undefined, preset.defaultInput.payoutCurrency),
+	)
+	.filter((item): item is ResolvedProviderOutbound => item !== null);
+const hasAnyAffiliate =
+	featuredOutbounds.some((item) => item.isAffiliate) ||
+	Boolean(initialWinnerOutbound?.isAffiliate);
 ---
 
-<div class="space-y-8 min-w-0" data-workbench-root data-initial-mode={preset.mode}>
+<div
+	class="space-y-8 min-w-0"
+	data-workbench-root
+	data-initial-mode={preset.mode}
+	data-route-path={preset.path}
+>
 	<section class="space-y-3.5">
 		<div class="flex flex-wrap items-center gap-2">
 			<span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
@@ -394,7 +419,7 @@ const providerLabels: Record<string, string> = {
 				class="rounded-xl border border-emerald-300 bg-emerald-50/75 p-4 sm:p-5"
 			>
 				<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-					<div class="space-y-1 min-w-0">
+					<div class="space-y-1 min-w-0 lg:flex-1">
 						<p class="text-xs font-bold uppercase tracking-wider text-emerald-800">
 							Lowest Total Fee Drag
 						</p>
@@ -405,7 +430,20 @@ const providerLabels: Record<string, string> = {
 							Saves ${fmtUsd(initialSummary.annualSavingsBestVsWorstUsd)} over 12 months compared to {initialWorstQuote.providerName} (${fmtUsd(initialBestQuote.totalFeeDragUsd)} vs ${fmtUsd(initialWorstQuote.totalFeeDragUsd)} drag per invoice across {preset.defaultInput.contractorCount} {preset.defaultInput.contractorCount === 1 ? 'contractor' : 'contractors'}).
 						</p>
 					</div>
-					<div class="flex flex-wrap gap-2.5 shrink-0">
+					<div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
+						<a
+							data-testid="winner-outbound-cta"
+							data-outbound-cta
+							data-outbound-provider={initialWinnerOutbound?.providerId ?? ''}
+							data-outbound-link-type={initialWinnerOutbound?.linkType ?? 'intent'}
+							href={initialWinnerOutbound?.href ?? '#'}
+							target="_blank"
+							rel={initialWinnerOutbound?.rel ?? 'noopener noreferrer'}
+							hidden={!initialWinnerOutbound}
+							class="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+						>
+							{initialWinnerOutbound ? `${initialWinnerOutbound.ctaLabel} ->` : 'Check official rates ->'}
+						</a>
 						<button
 							type="button"
 							data-testid="download-memo-md-btn"
@@ -422,6 +460,13 @@ const providerLabels: Record<string, string> = {
 						</button>
 					</div>
 				</div>
+				<p
+					data-testid="winner-ftc-disclosure"
+					hidden={!initialWinnerOutbound?.ftcDisclosure}
+					class="mt-2.5 text-[11px] leading-relaxed text-slate-700"
+				>
+					{initialWinnerOutbound?.ftcDisclosure ?? ''}
+				</p>
 				<p data-breakeven-note class="mt-3 border-t border-emerald-200/80 pt-3 text-xs leading-relaxed text-slate-700 tabular-nums">
 					{initialSummary.deelBreakEvenNote}
 				</p>
@@ -765,6 +810,80 @@ const providerLabels: Record<string, string> = {
 			</div>
 		</div>
 	</section>
+
+	{
+		featuredOutbounds.length > 0 && (
+			<section
+				data-testid="official-provider-cta-strip"
+				class="fintech-card rounded-2xl p-4 sm:p-6 space-y-4 min-w-0"
+			>
+				<div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+					<div class="space-y-1 min-w-0">
+						<p class="text-xs font-bold uppercase tracking-wider text-emerald-800">
+							Verify Live Checkout Quotes
+						</p>
+						<h2 class="text-base font-bold text-slate-900 sm:text-lg">
+							Check Official Rates and Account Options
+						</h2>
+					</div>
+					<p class="text-xs leading-relaxed text-slate-600 sm:max-w-md sm:text-right">
+						{hasAnyAffiliate
+							? 'FTC 16 CFR Part 255 disclosure: links marked Partner Link may earn ContractorFX a referral commission at zero extra cost. Rankings stay sorted by lowest fee drag.'
+							: 'Direct links to official provider pages with no affiliate parameters. Calculator ranking stays strictly sorted by lowest total fee drag in USD.'}
+					</p>
+				</div>
+
+				<div
+					class:list={[
+						'grid gap-3 min-w-0',
+						featuredOutbounds.length === 2
+							? 'sm:grid-cols-2'
+							: 'sm:grid-cols-2 lg:grid-cols-3',
+					]}
+				>
+					{featuredOutbounds.map((item) => (
+						<div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 min-w-0">
+							<div class="space-y-1.5 min-w-0">
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<span class="text-sm font-bold text-slate-900">{item.displayName}</span>
+									<span
+										class:list={[
+											'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+											item.isAffiliate
+												? 'border-amber-300 bg-amber-50 text-amber-950'
+												: 'border-slate-200 bg-white text-slate-600',
+										]}
+									>
+										{item.isAffiliate ? 'Partner Link' : 'Official Page'}
+									</span>
+								</div>
+								<p class="text-xs leading-relaxed text-slate-600">{item.ctaSubtext}</p>
+							</div>
+							<div class="space-y-2">
+								<a
+									data-outbound-cta
+									data-testid={`outbound-cta-${item.providerId}`}
+									data-outbound-provider={item.providerId}
+									data-outbound-link-type={item.linkType}
+									href={item.href}
+									target="_blank"
+									rel={item.rel}
+									class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-900 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+								>
+									{item.ctaLabel} -&gt;
+								</a>
+								{item.ftcDisclosure && (
+									<p class="text-[11px] leading-relaxed text-slate-600">
+										{item.ftcDisclosure}
+									</p>
+								)}
+							</div>
+						</div>
+					))}
+				</div>
+			</section>
+		)
+	}
 </div>
 
 <script>
@@ -774,7 +893,9 @@ const providerLabels: Record<string, string> = {
 		comparePayoutProviders,
 		exportComparisonReport,
 	} from '../lib/fx-engine';
+	import { trackOutboundIntent } from '../lib/outbound-intent';
 	import { trackPayoutCalcResultOnce } from '../lib/payout-calc-result';
+	import { isOutboundProviderId, resolveProviderOutbound } from '../lib/provider-outbound';
 	import { SAMPLE_TEAM_CSV } from '../lib/sample-csv';
 	import type {
 		BillingCurrency,
@@ -857,6 +978,9 @@ const providerLabels: Record<string, string> = {
 		const winnerHeadline = root.querySelector<HTMLElement>('[data-winner-headline]');
 		const winnerSubline = root.querySelector<HTMLElement>('[data-winner-subline]');
 		const breakEvenNote = root.querySelector<HTMLElement>('[data-breakeven-note]');
+		const winnerOutboundCta = root.querySelector<HTMLAnchorElement>('[data-testid="winner-outbound-cta"]');
+		const winnerFtcDisclosure = root.querySelector<HTMLElement>('[data-testid="winner-ftc-disclosure"]');
+		const routePath = root.dataset.routePath || window.location.pathname || '/';
 		const feeBarsList = root.querySelector<HTMLElement>('[data-fee-bars-list]');
 		const comparisonTbody = root.querySelector<HTMLTableSectionElement>('[data-comparison-tbody]');
 		const downloadMdBtn = root.querySelector<HTMLButtonElement>('[data-testid="download-memo-md-btn"]');
@@ -1004,6 +1128,33 @@ const providerLabels: Record<string, string> = {
 			}
 			if (breakEvenNote) {
 				breakEvenNote.textContent = summary.deelBreakEvenNote;
+			}
+			if (winnerOutboundCta) {
+				const resolvedWinner = resolveProviderOutbound(
+					summary.bestProviderId,
+					routePath,
+					undefined,
+					input.payoutCurrency,
+				);
+				if (resolvedWinner) {
+					winnerOutboundCta.hidden = false;
+					winnerOutboundCta.href = resolvedWinner.href;
+					winnerOutboundCta.rel = resolvedWinner.rel;
+					winnerOutboundCta.dataset.outboundProvider = resolvedWinner.providerId;
+					winnerOutboundCta.dataset.outboundLinkType = resolvedWinner.linkType;
+					winnerOutboundCta.textContent = `${resolvedWinner.ctaLabel} ->`;
+					if (winnerFtcDisclosure) {
+						winnerFtcDisclosure.hidden = !resolvedWinner.ftcDisclosure;
+						winnerFtcDisclosure.textContent = resolvedWinner.ftcDisclosure ?? '';
+					}
+				} else {
+					winnerOutboundCta.hidden = true;
+					winnerOutboundCta.dataset.outboundProvider = '';
+					if (winnerFtcDisclosure) {
+						winnerFtcDisclosure.hidden = true;
+						winnerFtcDisclosure.textContent = '';
+					}
+				}
 			}
 
 			if (marketplaceFootnote) {
@@ -1330,6 +1481,28 @@ const providerLabels: Record<string, string> = {
 				csvTextarea.value = SAMPLE_TEAM_CSV;
 			}
 			renderCsvAudit(SAMPLE_TEAM_CSV, true);
+		});
+
+		function handleOutboundLinkActivation(event: Event): void {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const anchor = target.closest<HTMLAnchorElement>('a[data-outbound-cta]');
+			if (!anchor || !root.contains(anchor)) return;
+			const provider = anchor.dataset.outboundProvider ?? '';
+			if (!isOutboundProviderId(provider)) return;
+			const linkType = anchor.dataset.outboundLinkType === 'affiliate' ? 'affiliate' : 'intent';
+			trackOutboundIntent({
+				provider,
+				pagePath: window.location.pathname || routePath,
+				linkType,
+			});
+		}
+
+		root.addEventListener('click', handleOutboundLinkActivation);
+		root.addEventListener('auxclick', (event) => {
+			if (event.button === 1) {
+				handleOutboundLinkActivation(event);
+			}
 		});
 	}
 
