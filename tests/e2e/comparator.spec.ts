@@ -385,13 +385,13 @@ Kavita Sharma,5100,USD,INR,payoneer`;
 		});
 
 		expect(outboundEvents).toHaveLength(2);
-		expect(outboundEvents[0]).toMatchObject({
+		expect(outboundEvents[0]).toEqual({
 			provider: 'wise',
 			page_path: '/wise-vs-payoneer-fee-calculator/',
 			first_in_session: true,
 			link_type: 'intent',
 		});
-		expect(outboundEvents[1]).toMatchObject({
+		expect(outboundEvents[1]).toEqual({
 			provider: 'payoneer',
 			page_path: '/wise-vs-payoneer-fee-calculator/',
 			first_in_session: false,
@@ -434,7 +434,7 @@ Kavita Sharma,5100,USD,INR,payoneer`;
 				.map((arr) => arr[2] as Record<string, unknown>);
 		});
 		expect(deelOutboundEvents).toHaveLength(1);
-		expect(deelOutboundEvents[0]).toMatchObject({
+		expect(deelOutboundEvents[0]).toEqual({
 			provider: 'deel',
 			page_path: '/deel-vs-wise-contractor-payouts/',
 			first_in_session: false,

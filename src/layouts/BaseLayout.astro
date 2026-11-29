@@ -72,12 +72,15 @@ return '';
 }
 function gtag(){
 if(arguments[0]==='event'){
+var eventName=arguments[1];
 var rawParams=arguments[2]&&typeof arguments[2]==='object'?arguments[2]:{};
-var params=Object.assign({},rawParams,{
+var params=(eventName==='outbound_intent'||eventName==='affiliate_click')
+?Object.assign({},rawParams)
+:Object.assign({},rawParams,{
 page_location:analyticsPageLocation(),
 page_referrer:analyticsPageReferrer()
 });
-return queueGtag('event',arguments[1],params);
+return queueGtag('event',eventName,params);
 }
 return queueGtag.apply(null,arguments);
 }
