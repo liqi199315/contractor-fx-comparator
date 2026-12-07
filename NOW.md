@@ -61,6 +61,8 @@
 
 ## 行动记录
 
+- `2026-12-07` `[AI]`：外盘 worktree 本地候选收窄子页目录及重复说明，首页保留完整目录，17 个计算页增加默认场景引擎实算速览；发布清单脚本加入共享路径回退。Node 24 本地 `verify:all` 通过（50 单测、9 浏览器测试、20 路由 SEO），静态搜索门禁 maxSimilarity 从 48.56% 降至 37.43%、highPairs 从 132 降至 64；`release:check` 基线提交和路由匹配，未提交改动不代表线上已更新。独立核验待完成，未提交、未推送、未部署。
+
 - `2026-11-28` `[AI]`：在 `origin/main`（`30dbd05`）之上落地诚实官方出站 CTA 与会话去重 `outbound_intent` GA4 埋点（`src/lib/provider-outbound.ts`、`src/lib/outbound-intent.ts`、`src/components/FxComparatorWorkbench.astro`），预留 `affiliate: boolean + affiliateUrl`（支持路由级覆盖）一键切换结构；修复 `src/pages/privacy.astro` 出站埋点与非联盟链接描述漂移；并在 R1 独立核验后补齐 `billingCurrency` 与 `payoutCurrency` 联动更新至结果区与官方入口条（仅 `USD -> PHP` 展示菲律宾汇款落地页）；新增 `tests/outbound-intent.test.ts` 与 Playwright 出站 CTA（含 USD→EUR / EUR→PHP 切换）、跨页去重及 6 路由 375px 回归用例；保持全部既有 `<title>`、`data-testid` 契约、`totalFeeDragUsd` 客观排序与本地零外部请求红线。完成 `PUBLIC_SITE_URL=https://contractorfx.com PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2 npm run verify:all`（Vitest 50/50、Astro 20 内容路由 + 12 附属产物、`seo:check` ok、Playwright 8/8）与 `ui_delivery_gate.py` 资产及多视口/双 DPR DOM 证据采集（落 `/Volumes/WorkSSD/Scratch/indie-3sessions-20261128/contractorfx-verify/`）。
 
 - `2026-11-24` `[AI]`：按 #5 精简 `payout_calc_result` 参数组装，回归直接验证发送入口的有效结果、每页一次和仅含两个字段。以隔离构建运行 `npm run verify:all`，42 个单测、20 条内容路由的 SEO 检查和 7 个 Chromium 用例通过。未部署。

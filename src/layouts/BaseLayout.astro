@@ -153,6 +153,7 @@ const staticRouteLabels: Record<string, string> = {
 };
 
 const activePreset = ROUTE_PRESETS.find((item) => item.path === normalizedPath);
+const navigationRoutes = ROUTE_PRESETS.filter((item) => item.path === '/' || item.path === normalizedPath);
 const currentBreadcrumbLabel =
 	activePreset?.navLabel ||
 	staticRouteLabels[normalizedPath] ||
@@ -361,7 +362,7 @@ const jsonLdString = JSON.stringify({
 						class="hidden lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-1"
 					>
 						{
-							ROUTE_PRESETS.map((routeItem) => {
+							navigationRoutes.map((routeItem) => {
 								const isCurrent = routeItem.path === normalizedPath;
 								return (
 									<a
@@ -420,7 +421,7 @@ const jsonLdString = JSON.stringify({
 							</p>
 							<nav aria-label="Mobile corridor navigation" class="flex flex-col gap-1">
 								{
-									ROUTE_PRESETS.map((routeItem) => {
+									navigationRoutes.map((routeItem) => {
 										const isCurrent = routeItem.path === normalizedPath;
 										return (
 											<a
@@ -492,7 +493,7 @@ const jsonLdString = JSON.stringify({
 						</p>
 						<ul class="grid grid-cols-1 gap-1.5 text-xs">
 							{
-								ROUTE_PRESETS.map((routeItem) => (
+								navigationRoutes.map((routeItem) => (
 									<li>
 										<a
 											href={routeItem.path}

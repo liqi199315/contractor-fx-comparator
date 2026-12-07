@@ -1,4 +1,32 @@
 import { expect, test } from '@playwright/test';
+import { comparePayoutProviders } from '../../src/lib/fx-engine';
+import { ROUTE_PRESETS } from '../../src/lib/route-presets';
+
+test('default corridor snapshot matches the calculator and links to its controls on every route', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	for (const preset of ROUTE_PRESETS) {
+		await page.goto(preset.path);
+		const snapshot = page.getByTestId('corridor-snapshot');
+		const summary = comparePayoutProviders(preset.defaultInput);
+		const best = summary.quotes[0]!;
+		const worst = summary.quotes[summary.quotes.length - 1]!;
+		await expect(snapshot).toContainText(best.providerName);
+		await expect(snapshot).toContainText(`$${best.totalFeeDragUsd.toFixed(2)}`);
+		await expect(snapshot).toContainText(`$${(worst.totalFeeDragUsd - best.totalFeeDragUsd).toFixed(2)}`);
+		await expect(snapshot).toContainText(preset.defaultInput.payoutCurrency);
+		await expect(snapshot.locator('a[href="#invoice-amount-input"]')).toBeVisible();
+		const bounds = await snapshot.boundingBox();
+		expect(bounds!.y).toBeLessThan(812);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	}
+	await page.goto('/batch-contractor-payout-csv-audit/');
+	await page.getByTestId('corridor-snapshot').locator('a').click();
+	await expect(page.getByTestId('invoice-amount-input')).toBeVisible();
+	await page.getByTestId('invoice-amount-input').fill('9000');
+	const download = page.waitForEvent('download');
+	await page.getByTestId('download-memo-md-btn').click();
+	expect((await download).suggestedFilename()).toMatch(/\.md$/i);
+});
 
 test.describe('Contractor FX Comparator journeys', () => {
 	test('loads home route with wise winner and dynamically updates calculations', async ({ page }) => {

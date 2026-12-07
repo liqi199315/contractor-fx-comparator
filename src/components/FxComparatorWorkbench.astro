@@ -140,6 +140,13 @@ const hasAnyAffiliate =
 		</p>
 	</section>
 
+	<section data-testid="corridor-snapshot" class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-slate-900 space-y-2">
+		<p class="font-semibold">Default estimate: {fmtAmount(preset.defaultInput.invoiceAmount)} {preset.defaultInput.billingCurrency} to {preset.defaultInput.payoutCurrency}</p>
+		<p>Lowest modeled fee: <strong>{initialBestQuote.providerName}</strong>, ${fmtUsd(initialBestQuote.totalFeeDragUsd)} per invoice. Difference vs {initialWorstQuote.providerName}: ${fmtUsd(initialWorstQuote.totalFeeDragUsd - initialBestQuote.totalFeeDragUsd)} per invoice.</p>
+		<p class="text-xs text-slate-700">Estimates use the preset funding method and reference rates, not live quotes.{initialSummary.marketplaceFeeDisclosure === 'not-entered' ? ' Marketplace withdrawal fee is not entered and is excluded.' : ''}</p>
+		<a href="#invoice-amount-input" data-snapshot-customize class="inline-block font-semibold underline">Customize amount or export a memo</a>
+	</section>
+
 	<section class="fintech-card rounded-2xl min-w-0">
 		<div
 			role="tablist"
@@ -1016,6 +1023,7 @@ const hasAnyAffiliate =
 			tabCsv.className = !isCalc ? TAB_ACTIVE_CLASS : TAB_IDLE_CLASS;
 		}
 
+		root.querySelector('[data-snapshot-customize]')?.addEventListener('click', () => setMode('calculator'));
 		tabCalc?.addEventListener('click', () => setMode('calculator'));
 		tabCsv?.addEventListener('click', () => setMode('csv-batch'));
 
