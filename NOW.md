@@ -78,7 +78,10 @@
 - `2026-11-12` `[AI]`：完成生产加固。使用 Playwright 离线光栅化生成 1200x630 `og-image.png` 与 1280x640 `github-social-preview.png` 并更新 `BaseLayout.astro`；在 `.gitignore` 补充 `.env*`、`.dev.vars*`、`*.pem` 密钥拦截；部署双 IndexNow key 文件；通过 `esbuild` 打包 `bin/contractor-fx.mjs` 并编写 11 项 Vitest CLI 专项测试；升级 `README.md` 与 `LAUNCH_KIT.md`；`npm run verify:all` 验收全绿。
 - `2026-11-12` `[AI]`：上线后最佳实践巡检收口：`wrangler.jsonc` 关闭 `workers_dev` 与 `preview_urls` 并重部署（Version `5b36b204-e26c-4964-ab27-f34992e4d8cb`，真网验证 `contractor-fx-comparator.liqi199315.workers.dev` 已返回 HTTP `404`）；`public/_headers` 补齐完整 `Content-Security-Policy` 并清理无效域名行；通过 GA4 Admin API 注册 `format`、`billing`、`payout` 三个自定义维度与 `row_count` 自定义指标；通过 `gh repo edit` 补齐 GitHub 仓库主页、简介与 10 个 Topics，并同步 `PLAN_90DAY.md` 状态。
 
-## 2026-12-08 首页增长候选（待审）
+## 2026-12-08 首页增长改动（已上线）
 
 - 近 28 天首页 GSC 79 次曝光、1 次点击；自然搜索首页 2 次会话均未互动，样本太小，无法据此判断故障。全站导出 2 次，自然搜索导出 0 次。
-- 外盘候选仅新增报价差异核对表和相关工具内链，冻结期内全部页面 title 保持一致；不改变本地计算或排序。完整测试、构建、SEO、浏览器流程和静态合规通过；桌面和手机多视口几何通过。待站长审核后再决定发布。
+- 本次仅新增报价差异核对表和相关工具内链，冻结期内全部页面 title 保持一致；不改变本地计算或排序。
+- 发布：站长授权后在 `main` 快进合并并推送（`c397697`），本地 `npm run verify:all` 通过（50 单测、9 浏览器测试、20 路由 SEO），随后带 `PUBLIC_SITE_URL` 与 `PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2` 执行 `cf:deploy`（Worker 版本 `89de713e-a570-41fe-9475-fc195b59bb91`，仅上传 `index.html` 与 `release.json`）。
+- 线上核验：`npm run release:check` 报 match（20 路由、GA4 与提交 `c397697` 均一致）；线上首页含新章节，title 未变；桌面 1280 与手机 375 真实浏览器截图无横向溢出，三个内链指向正确页面。
+- 待办：IndexNow 未重推（20 条 URL），先观察线上页面再由站长决定。
