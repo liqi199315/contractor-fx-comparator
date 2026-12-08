@@ -13,7 +13,7 @@
 - **GSC**：`sc-domain:contractorfx.com` DNS 验证成功，服务账号和 `liqi199315@gmail.com` 均为所有者；`https://contractorfx.com/sitemap-index.xml` 已提交。
 - **Bing Webmaster Tools**：`IsVerified: true`（Cloudflare 未代理的 `verify.bing.com` CNAME）。站点地图 `https://contractorfx.com/sitemap-index.xml` 已通过 `SubmitFeed` 提交。
 - **共享统计登记**：`../../40_shared/analytics-sites.yaml` 键名 `contractorfx`，`ga4_property_id: "564010676"`，Measurement ID `G-BMWC0P9PW2`，`sc-domain:contractorfx.com`，站点 `https://contractorfx.com/`。
-- **IndexNow**：2026-11-15 已提交当时 14 条 URL；2026-11-17 扩展至 20 条路由后尚未补推全量 20 URL，待本轮部署上线后统一补推。
+- **IndexNow**：2026-11-15 已提交当时 14 条 URL；2026-12-08 已补推全量 20 条路由（HTTP 200）。
 - **代码仓库**：公开仓库 `https://github.com/liqi199315/contractor-fx-comparator`（`gh repo view`：`visibility=PUBLIC`、`isPrivate=false`，2026-11-15 核实）。`package.json` 的 `"private": true` 只表示 npm 不发布，不是仓库可见性。
 
 ## 已就绪资产清单
@@ -84,4 +84,4 @@
 - 本次仅新增报价差异核对表和相关工具内链，冻结期内全部页面 title 保持一致；不改变本地计算或排序。
 - 发布：站长授权后在 `main` 快进合并并推送（`c397697`），本地 `npm run verify:all` 通过（50 单测、9 浏览器测试、20 路由 SEO），随后带 `PUBLIC_SITE_URL` 与 `PUBLIC_GA4_MEASUREMENT_ID=G-BMWC0P9PW2` 执行 `cf:deploy`（Worker 版本 `89de713e-a570-41fe-9475-fc195b59bb91`，仅上传 `index.html` 与 `release.json`）。
 - 线上核验：`npm run release:check` 报 match（20 路由、GA4 与提交 `c397697` 均一致）；线上首页含新章节，title 未变；桌面 1280 与手机 375 真实浏览器截图无横向溢出，三个内链指向正确页面。
-- 待办：IndexNow 未重推（20 条 URL），先观察线上页面再由站长决定。
+- IndexNow：2026-12-08 经站长授权已提交全部 20 条路由（接口返回 HTTP 200，URL 清单与回执留在本地证据目录）；收录效果尚未核对，后续在 GSC/Bing 查看。
